@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Team;
 use App\Models\User;
+use App\Services\TeamRoleProvisioner;
+use App\Support\ApiTokenAccess;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -37,5 +39,42 @@ class ApiTokensPageTest extends TestCase
 
         $response->assertOk();
         $response->assertSee('API tokens');
+    }
+
+    /** R-81, owner decision 6: the page and its menu item are for the team owner or an administrator. */
+    public function test_an_ordinary_member_gets_no_menu_item_and_no_page(): void
+    {
+        $owner = User::factory()->create();
+        $team = Team::factory()->create(['user_id' => $owner->id]);
+        $viewer = User::factory()->create(['current_team_id' => $team->id]);
+        $team->users()->attach($viewer->id);
+        TeamRoleProvisioner::assignRole($viewer, $team, 'viewer');
+
+        $this->assertFalse(ApiTokenAccess::allows($viewer->fresh()));
+        $this->actingAs($viewer)->get(route('api-tokens.index'))->assertForbidden();
+    }
+
+    public function test_an_administrator_keeps_the_page(): void
+    {
+        $owner = User::factory()->create();
+        $team = Team::factory()->create(['user_id' => $owner->id]);
+        $admin = User::factory()->create(['current_team_id' => $team->id]);
+        $team->users()->attach($admin->id);
+        TeamRoleProvisioner::assignRole($admin, $team, 'admin');
+
+        $this->assertTrue(ApiTokenAccess::allows($admin->fresh()));
+        $this->actingAs($admin)->get(route('api-tokens.index'))->assertOk();
+    }
+
+    public function test_a_member_who_already_holds_a_token_can_still_reach_the_page_to_revoke_it(): void
+    {
+        $owner = User::factory()->create();
+        $team = Team::factory()->create(['user_id' => $owner->id]);
+        $viewer = User::factory()->create(['current_team_id' => $team->id]);
+        $team->users()->attach($viewer->id);
+        TeamRoleProvisioner::assignRole($viewer, $team, 'viewer');
+        $viewer->createToken('older token', ['read']);
+
+        $this->actingAs($viewer)->get(route('api-tokens.index'))->assertOk();
     }
 }

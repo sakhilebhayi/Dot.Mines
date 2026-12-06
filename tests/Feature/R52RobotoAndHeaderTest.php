@@ -110,9 +110,11 @@ class R52RobotoAndHeaderTest extends TestCase
         $this->actingAs($this->member());
         $html = (string) $this->get('/dashboard')->assertOk()->getContent();
 
-        foreach (['My profile', 'Team', 'Billing', 'Settings', 'Integrations', 'API tokens', 'Documentation', 'Log out'] as $label) {
+        foreach (['My profile', 'Team', 'Billing', 'Settings', 'Integrations', 'Documentation', 'Log out'] as $label) {
             $this->assertStringContainsString($label, $html);
         }
+        // R-81: API tokens are for the team owner or an administrator, so an ordinary member's menu has no such item.
+        $this->assertStringNotContainsString(route('api-tokens.index'), $html);
         $header = substr($html, (int) strpos($html, '<header'), (int) strpos($html, '</header>') - (int) strpos($html, '<header'));
         $this->assertStringContainsString('data-connectivity-pill', $header);
         $this->assertSame(1, substr_count($html, 'data-connectivity-pill'), 'one pill, in the bar, not floating over the page');

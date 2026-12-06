@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApiTokensForAdministrators;
 use App\Http\Middleware\ApiVersion;
 use App\Http\Middleware\AuthenticateGuardian;
 use App\Http\Middleware\CacheControlHeaders;
@@ -62,6 +63,8 @@ return Application::configure(basePath: dirname(__DIR__))
             EnforceDownloadRateLimit::class,
             // R-61: only does anything when ecosystem.availability.check is true (default false); see the class.
             EnsurePlatformAvailable::class,
+            // R-81: the API tokens page is for the team owner or an administrator.
+            ApiTokensForAdministrators::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
