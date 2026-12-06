@@ -12,7 +12,7 @@
             ['heading' => 'Workspace'],
             ['label' => 'Settings', 'href' => route('settings'), 'current' => request()->routeIs('settings')],
             ['label' => 'Integrations', 'href' => route('integrations'), 'current' => request()->routeIs('integrations*')],
-            ['label' => 'API tokens', 'href' => route('api-tokens.index'), 'current' => request()->routeIs('api-tokens.*')],
+            App\Support\ApiTokenAccess::allows($user) ? ['label' => 'API tokens', 'href' => route('api-tokens.index'), 'current' => request()->routeIs('api-tokens.*')] : null,
             ['label' => 'Documentation', 'href' => route('documentation'), 'current' => request()->routeIs('documentation')],
         ])),
         'signOut' => ['action' => route('logout'), 'label' => 'Log out'],
