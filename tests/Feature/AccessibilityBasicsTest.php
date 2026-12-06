@@ -43,8 +43,9 @@ class AccessibilityBasicsTest extends TestCase
         $response->assertOk();
         // Notification bell (icon-only, with SR-announced unread state).
         $response->assertSee('aria-label="Notifications', false);
-        // Account menu trigger (the shared header's button names the person).
-        $response->assertSee('aria-label="Account menu', false);
+        // Account menu trigger (the shared header's button names the person). Since dot-ui 0.6.2 the name is hidden text
+        // inside the button, not an aria-label, so the visible initials never contradict it (WCAG 2.5.3).
+        $response->assertSee('<span class="dh-sr">Account menu', false);
         // Mobile navigation toggle (the shared header's menu button, adopt mode: it opens the sidebar).
         $response->assertSee('aria-label="Open navigation"', false);
         $response->assertSee('aria-controls="mines-sidebar"', false);
