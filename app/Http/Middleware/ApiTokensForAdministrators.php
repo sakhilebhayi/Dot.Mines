@@ -13,6 +13,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ApiTokensForAdministrators
 {
+    /**
+     * @param  Closure(Request): Response  $next
+     */
     public function handle(Request $request, Closure $next): Response
     {
         if ($request->routeIs('api-tokens.*') && $request->user() !== null && ! ApiTokenAccess::allows($request->user())) {

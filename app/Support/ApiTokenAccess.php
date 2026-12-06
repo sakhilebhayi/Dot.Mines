@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\User;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * Who sees and reaches the API tokens page (R-81, owner decision 6): tokens are a developer tool, so they are for
@@ -23,6 +24,9 @@ final class ApiTokenAccess
             return true;
         }
 
-        return $user->tokens()->exists();
+        return PersonalAccessToken::query()
+            ->where('tokenable_type', $user->getMorphClass())
+            ->where('tokenable_id', $user->getKey())
+            ->exists();
     }
 }
