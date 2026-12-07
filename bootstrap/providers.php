@@ -7,6 +7,7 @@ use App\Providers\FortifyServiceProvider;
 use App\Providers\HealthCheckServiceProvider;
 use App\Providers\JetstreamServiceProvider;
 use App\Providers\MinesSsoServiceProvider;
+use Dot\Connect\DotConnectServiceProvider;
 use Dot\SsoClient\DotSsoServiceProvider;
 
 return [
@@ -18,4 +19,5 @@ return [
     AIServiceProvider::class,
     DotSsoServiceProvider::class,
     MinesSsoServiceProvider::class,
+    DotConnectServiceProvider::class,
 ];

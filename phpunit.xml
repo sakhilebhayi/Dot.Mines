@@ -14,6 +14,9 @@
         <testsuite name="DotSsoClient">
             <directory suffix="Test.php">packages/dot-sso-client/tests</directory>
         </testsuite>
+        <testsuite name="DotConnect">
+            <directory suffix="Test.php">packages/dot-connect/tests</directory>
+        </testsuite>
     </testsuites>
     <source>
         <include>
@@ -25,6 +28,8 @@
         <env name="APP_ENV" value="testing"/>
         <!-- R-54: tests never depend on a host .env; central sign-in is switched on per test (tests/Feature/Sso). -->
         <env name="DOTSSO_ENABLED" value="false" force="true"/>
+        <!-- R-81: the same for Dot Connect; it is switched on per test (tests/Feature/ConnectBusinessContextTest). -->
+        <env name="DOTCONNECT_ENABLED" value="false" force="true"/>
         <env name="WEBHOOKS_ALLOW_PRIVATE_URLS" value="false"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

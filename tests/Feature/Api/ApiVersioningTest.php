@@ -64,7 +64,12 @@ class ApiVersioningTest extends TestCase
 
             if (! str_starts_with($uri, 'api/')
                 || str_starts_with($uri, 'api/'.ApiVersion::CURRENT.'/')
-                || $route->getName() === 'api.openapi') {
+                || $route->getName() === 'api.openapi'
+                // R-81: the Dot Connect package's own routes (api/connect/v1/*). They are not part of the Mines API and
+                // have no bare twin on purpose: server to server only, 404 unless DOTCONNECT_ENABLED, and each needs a
+                // pass InfoDot signed for Dot.Mines (never auth:sanctum, a session or a team). That they carry the pass
+                // check, and that nothing else lives under api/connect, is frozen in ConnectBusinessContextTest.
+                || str_starts_with((string) $route->getName(), 'dotconnect.')) {
                 continue;
             }
 
