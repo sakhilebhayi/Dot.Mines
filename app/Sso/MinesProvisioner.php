@@ -2,8 +2,13 @@
 
 namespace App\Sso;
 
+use App\Actions\Ecosystem\LinkUserFromInfoDot;
 use App\Mail\SsoClaimCodeMail;
 use App\Models\User;
+use App\Support\ApiPayload;
+use Dot\Connect\Exceptions\ConnectUnavailable;
+use Dot\Connect\Hub\PersonContext;
+use Dot\Connect\Support\Connect;
 use Dot\SsoClient\Contracts\UserProvisioner;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\Log;
@@ -19,6 +24,11 @@ use Illuminate\Support\Facades\Mail;
  *    It proves the mailbox with the emailed code once; after that its stored InfoDot id is the identity.
  *
  * It never touches a password, two-factor settings, tokens, sessions, roles or team memberships.
+ *
+ * R-81: only while Dot Connect is switched on (DOTCONNECT_ENABLED), a finished sign-in opens the Mines team linked to the
+ * InfoDot company the person is working in, and only when they already belong to that team: the same rule, and the
+ * same code, as the older sign-in (LinkUserFromInfoDot::selectTeam). Nobody is added to or removed from a team and no
+ * role or permission is read or changed. With the switch off afterSignIn() does nothing, as it always did.
  */
 class MinesProvisioner implements UserProvisioner
 {
@@ -86,7 +96,31 @@ class MinesProvisioner implements UserProvisioner
     #[\Override]
     public function afterSignIn(Authenticatable $user, array $claims): void
     {
-        // Nothing. The team is never chosen here: EnsureTeamContext and the person's own memberships decide.
+        // With Dot Connect off: nothing. The team is never chosen here: EnsureTeamContext and the person's own memberships decide.
+        if (! $user instanceof User || blank($user->infodot_user_uuid) || ! Connect::enabled()) {
+            return;
+        }
+
+        try {
+            $context = ApiPayload::assoc(app(PersonContext::class)->for($user->infodot_user_uuid));
+        } catch (ConnectUnavailable $e) {
+            // InfoDot could not be asked: the sign-in completes exactly as it does with the switch off.
+            Log::warning('Dot Connect: the business context could not be read at sign-in.', ['reason' => $e->reason]);
+
+            return;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return;
+        }
+
+        // A person InfoDot does not know, or calls suspended or unverified, is left exactly as they are (InfoDot's own
+        // sign-in is what refuses them). Only the active company is read: no list of companies, no role.
+        if (ApiPayload::str(ApiPayload::assoc($context['person'] ?? null)['status'] ?? null) !== 'active') {
+            return;
+        }
+
+        app(LinkUserFromInfoDot::class)->selectTeam($user, ['current_team_uuid' => $context['active_company_uuid'] ?? null]);
     }
 
     #[\Override]
