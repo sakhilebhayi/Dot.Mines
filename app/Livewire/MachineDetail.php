@@ -2,10 +2,16 @@
 
 namespace App\Livewire;
 
+use App\Actions\Maintenance\ApplyMaintenancePreset;
+use App\Livewire\Concerns\NotifiesUser;
 use App\Models\Machine;
+use App\Models\MaintenanceSchedule;
+use App\Models\User;
 use App\Services\OperationalSnapshotService;
 use App\Support\CurrentUser;
+use App\Support\EquipmentType;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Lazy;
 use Livewire\Component;
 
@@ -15,6 +21,8 @@ use Livewire\Component;
 #[Lazy]
 class MachineDetail extends Component
 {
+    use NotifiesUser;
+
     /**
      * Skeleton shown while this page lazy-loads -- the page shell paints
      * immediately instead of blocking on mount()'s data queries.
@@ -36,6 +44,29 @@ class MachineDetail extends Component
         $this->machine = $machine;
     }
 
+    /**
+     * T6: add the starting service plan for this kind of machine. Add-only; the schedules can be changed afterwards.
+     */
+    public function addMaintenancePreset(ApplyMaintenancePreset $preset): void
+    {
+        Gate::authorize('update', $this->machine);
+
+        $result = $preset->execute($this->machine);
+        $kind = EquipmentType::label(EquipmentType::normalise($this->machine->machine_type));
+
+        if ($result['added'] === 0 && $result['waiting_for_hours'] === 0) {
+            $this->notify("Nothing to add: this machine already has the {$kind} service plan.", 'info');
+
+            return;
+        }
+
+        $message = $result['added'] === 1 ? '1 service schedule added.' : "{$result['added']} service schedules added.";
+        if ($result['waiting_for_hours'] > 0) {
+            $message .= " {$result['waiting_for_hours']} hour-based services wait for an engine-hours reading.";
+        }
+        $this->notify($message, $result['added'] > 0 ? 'success' : 'warning');
+    }
+
     public function render(): View
     {
         $metrics = $this->machine->metrics()
@@ -48,7 +79,15 @@ class MachineDetail extends Component
             ->take(5)
             ->get();
 
+        $user = CurrentUser::get();
+        $preset = app(ApplyMaintenancePreset::class);
+
         return view('livewire.machine-detail', [
+            'schedules' => MaintenanceSchedule::where('machine_id', $this->machine->id)->orderBy('schedule_type')->orderBy('interval_hours')->orderBy('interval_days')->orderBy('title')->get(),
+            'presetMissing' => $preset->missing($this->machine),
+            'presetKind' => EquipmentType::label(EquipmentType::normalise($this->machine->machine_type)),
+            'presetHours' => $preset->currentHours($this->machine),
+            'canPlan' => $user instanceof User && $user->can('update', $this->machine),
             'metrics' => $metrics,
             'recentAlerts' => $recentAlerts,
             'snapshot' => app(OperationalSnapshotService::class)->forMachine($this->machine),

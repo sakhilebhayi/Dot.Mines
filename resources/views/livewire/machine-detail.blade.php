@@ -200,6 +200,63 @@
         </div>
     @endif
 
+    <!-- Service plan (T6 maintenance presets) -->
+    <section class="bg-[var(--ink-soft)] border border-[var(--line)] rounded-lg p-6 mb-6" aria-labelledby="service-plan-heading">
+        <div class="flex flex-wrap items-start justify-between gap-4 mb-4">
+            <div>
+                <h3 id="service-plan-heading" class="text-lg font-semibold text-[var(--stone)]">Service plan</h3>
+                <p class="text-[var(--sand)] text-sm mt-1">{{ $schedules->count() === 0 ? 'No service schedules yet.' : $schedules->count().' '.\Illuminate\Support\Str::plural('schedule', $schedules->count()).' for this machine.' }}</p>
+            </div>
+            @if ($canPlan && count($presetMissing) > 0)
+                <button type="button" wire:click="addMaintenancePreset" wire:loading.attr="disabled" wire:target="addMaintenancePreset"
+                    class="px-4 py-2 bg-[var(--gold)] hover:bg-[var(--gold-soft)] text-[var(--ink)] rounded-lg text-sm font-display font-semibold disabled:opacity-60">
+                    Add the {{ $presetKind }} plan ({{ count($presetMissing) }})
+                </button>
+            @endif
+        </div>
+
+        @if ($schedules->isNotEmpty())
+            <ul class="divide-y divide-[var(--line)] mb-4">
+                @foreach ($schedules as $schedule)
+                    <li class="py-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        <span class="text-[var(--stone)] font-medium">{{ $schedule->title }}</span>
+                        <span class="text-[var(--sand)] text-sm tabular-nums">
+                            @if ($schedule->schedule_type === 'hours')
+                                Every {{ number_format((int) $schedule->interval_hours) }} h, next at {{ number_format((int) $schedule->next_service_hours) }} h
+                            @elseif ($schedule->schedule_type === 'calendar')
+                                Every {{ (int) $schedule->interval_days }} days, next {{ $schedule->next_service_date?->format('j M Y') ?? 'not set' }}
+                            @else
+                                {{ ucfirst($schedule->schedule_type) }}
+                            @endif
+                            · {{ ucfirst($schedule->status) }}
+                        </span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+
+        @if (count($presetMissing) > 0)
+            <details class="text-sm">
+                <summary class="cursor-pointer text-[var(--gold)]">What the {{ $presetKind }} plan adds</summary>
+                <ul class="mt-3 space-y-2">
+                    @foreach ($presetMissing as $item)
+                        <li>
+                            <span class="text-[var(--stone)]">{{ $item['title'] }}</span>
+                            <span class="text-[var(--sand)]">({{ $item['schedule_type'] === 'hours' ? 'every '.number_format($item['interval']).' engine hours' : 'every '.$item['interval'].' days' }}): {{ $item['description'] }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+                <p class="text-[var(--sand)]/80 mt-3">Typical intervals for mining equipment, not this maker's figures: the service manual wins, and every schedule can be changed after it is added.
+                    @if ($presetHours === null && collect($presetMissing)->contains('schedule_type', 'hours'))
+                        Hour-based services are added once the machine has an engine-hours reading.
+                    @endif
+                </p>
+            </details>
+        @elseif ($schedules->isEmpty())
+            <p class="text-[var(--sand)] text-sm">There is no starting plan for this kind of machine. Set its type on the Fleet page to get one.</p>
+        @endif
+    </section>
+
     <!-- Recent Alerts -->
     @if ($recentAlerts->count() > 0)
         <div class="bg-[var(--ink-soft)] border border-[var(--line)] rounded-lg p-6">
