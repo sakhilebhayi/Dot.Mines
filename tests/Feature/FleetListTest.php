@@ -245,4 +245,32 @@ class FleetListTest extends TestCase
         $this->assertEqualsWithDelta(-26.1234, $machine->last_location_latitude, 0.0001);
         $this->assertEqualsWithDelta(28.5678, $machine->last_location_longitude, 0.0001);
     }
+
+    /**
+     * T7 (Mines walk): the edit form opened with Type blank for a machine stored under another spelling of a type the
+     * form offers (the demo seeder's articulated_hauler is an ADT). It now opens on the matching option; a value it
+     * cannot place (a maker's name, say) stays as it is, so nothing is relabelled "Other" behind the person's back.
+     */
+    public function test_the_edit_form_opens_on_the_machines_type_under_any_known_spelling(): void
+    {
+        $user = User::factory()->create();
+        $team = Team::factory()->create(['user_id' => $user->id]);
+        $user->update(['current_team_id' => $team->id]);
+        TeamRoleProvisioner::assignRole($user->fresh(), $team, 'admin');
+
+        $cases = ['articulated_hauler' => 'adt', 'adt' => 'adt', 'Excavator' => 'excavator', 'drill_rig' => 'drill', 'haul_truck' => 'truck', 'ldv' => 'ldv', 'volvo' => 'volvo'];
+
+        foreach ($cases as $stored => $shown) {
+            $machine = Machine::factory()->create(['team_id' => $team->id, 'machine_type' => $stored, 'model' => 'X1']);
+
+            Livewire::actingAs($user->fresh())->test(Fleet::class)
+                ->call('editMachine', $machine->id)
+                ->assertSet('machineType', $shown);
+        }
+
+        $hauler = Machine::factory()->create(['team_id' => $team->id, 'machine_type' => 'articulated_hauler', 'model' => 'A45G', 'status' => 'active']);
+        Livewire::actingAs($user->fresh())->test(Fleet::class)
+            ->call('editMachine', $hauler->id)->call('saveMachine')->assertHasNoErrors();
+        $this->assertSame('adt', $hauler->fresh()->machine_type, 'saving keeps it an ADT, under the form\'s spelling');
+    }
 }

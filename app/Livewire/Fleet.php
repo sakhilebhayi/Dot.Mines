@@ -21,6 +21,7 @@ use App\Services\Operators\AssignmentEligibility;
 use App\Services\Operators\OperatorAssignmentService;
 use App\Support\ApiPayload;
 use App\Support\CurrentUser;
+use App\Support\EquipmentType;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -102,6 +103,33 @@ class Fleet extends Component
 
     public string $machineType = '';
 
+    /**
+     * The types the machine form offers, by stored value.
+     *
+     * @var array<string, string>
+     */
+    public const FORM_TYPES = [
+        'adt' => 'ADT (Articulated Dump Truck)',
+        'excavator' => 'Excavator',
+        'dozer' => 'Dozer',
+        'grader' => 'Grader',
+        'loader' => 'Loader',
+        'drill' => 'Drill',
+        'truck' => 'Truck',
+        'ldv' => 'LDV (Light Delivery Vehicle)',
+        'other' => 'Other',
+    ];
+
+    /**
+     * Where the form's own spelling differs from EquipmentType's canonical type.
+     *
+     * @var array<string, string>
+     */
+    private const FORM_SPELLING = [
+        EquipmentType::HAUL_TRUCK => 'truck',
+        EquipmentType::DRILL_RIG => 'drill',
+    ];
+
     public string $status = 'active';
 
     public string $serialNumber = '';
@@ -165,13 +193,32 @@ class Fleet extends Component
         $this->longitude = 0;
     }
 
+    /**
+     * T7: the form option for a stored type. A form value is kept as it is; another spelling of a type the form offers
+     * (articulated_hauler, Excavator, drill_rig) opens on that option; anything else (a maker's name) is left untouched,
+     * so the form never relabels a machine "Other" on its own.
+     */
+    private function formType(?string $stored): string
+    {
+        $stored = (string) $stored;
+
+        if (array_key_exists($stored, self::FORM_TYPES)) {
+            return $stored;
+        }
+
+        $canonical = EquipmentType::normalise($stored);
+        $option = self::FORM_SPELLING[$canonical] ?? $canonical;
+
+        return $canonical !== EquipmentType::OTHER && array_key_exists($option, self::FORM_TYPES) ? $option : $stored;
+    }
+
     public function editMachine(Machine $machine): void
     {
         $this->editingMachineId = $machine->id;
         $this->name = $machine->name;
         $this->model = ApiPayload::str($machine->model, '');
         $this->manufacturer = $machine->manufacturer ?? '';
-        $this->machineType = $machine->machine_type;
+        $this->machineType = $this->formType($machine->machine_type);
         $this->status = $machine->status;
         $this->serialNumber = $machine->serial_number ?? '';
         $this->capacity = $machine->capacity ?? 0;

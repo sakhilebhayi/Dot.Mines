@@ -748,15 +748,9 @@
                                 class="w-full px-4 py-2 bg-white/5 border border-[var(--line)] rounded-lg text-[var(--stone)] focus:outline-none focus:border-[var(--gold)]"
                             >
                                 <option value="">Select Type</option>
-                                <option value="adt">ADT (Articulated Dump Truck)</option>
-                                <option value="excavator">Excavator</option>
-                                <option value="dozer">Dozer</option>
-                                <option value="grader">Grader</option>
-                                <option value="loader">Loader</option>
-                                <option value="drill">Drill</option>
-                                <option value="truck">Truck</option>
-                                <option value="ldv">LDV (Light Delivery Vehicle)</option>
-                                <option value="other">Other</option>
+                                @foreach (\App\Livewire\Fleet::FORM_TYPES as $typeValue => $typeLabel)
+                                <option value="{{ $typeValue }}">{{ $typeLabel }}</option>
+                                @endforeach
                             </select>
                             @error('machineType') <span class="text-red-400 text-xs mt-1">{{ $message }}</span> @enderror
                         </div>
