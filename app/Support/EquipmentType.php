@@ -65,6 +65,8 @@ final class EquipmentType
      */
     private const ALIASES = [
         'articulated_dump_truck' => self::ADT,
+        'articulated_hauler' => self::ADT,
+        'articulated hauler' => self::ADT,
         'articulated dump truck' => self::ADT,
         'dump_truck' => self::ADT,
         'dumptruck' => self::ADT,

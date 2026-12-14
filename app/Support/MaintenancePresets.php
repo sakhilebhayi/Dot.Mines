@@ -5,7 +5,7 @@ namespace App\Support;
 /**
  * Maintenance presets (connected template library T6): a starting service plan for each kind of machine, keyed by
  * the canonical EquipmentType. Intervals are typical for mining equipment, not any maker's figures: the machine's own
- * service manual wins, and every schedule can be changed after it is added.
+ * service manual wins, so the panel asks people to check them before adding (no Mines page edits a schedule yet).
  */
 final class MaintenancePresets
 {

@@ -45,7 +45,7 @@ class MachineDetail extends Component
     }
 
     /**
-     * T6: add the starting service plan for this kind of machine. Add-only; the schedules can be changed afterwards.
+     * T6: add the starting service plan for this kind of machine. Add-only; no Mines page edits a schedule yet, so the panel asks for a check first.
      */
     public function addMaintenancePreset(ApplyMaintenancePreset $preset): void
     {
