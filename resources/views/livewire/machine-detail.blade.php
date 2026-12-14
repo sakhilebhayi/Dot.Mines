@@ -246,7 +246,7 @@
                         </li>
                     @endforeach
                 </ul>
-                <p class="text-[var(--sand)]/80 mt-3">Typical intervals for mining equipment, not this maker's figures: the service manual wins, and every schedule can be changed after it is added.
+                <p class="text-[var(--sand)]/80 mt-3">Typical intervals for mining equipment, not this maker's figures: the service manual wins, so check them against the service manual before you add the plan.
                     @if ($presetHours === null && collect($presetMissing)->contains('schedule_type', 'hours'))
                         Hour-based services are added once the machine has an engine-hours reading.
                     @endif

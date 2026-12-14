@@ -91,6 +91,35 @@ class MaintenancePresetsTest extends TestCase
         $this->assertSame(count(MaintenancePresets::forMachineType('adt')), MaintenanceSchedule::where('machine_id', $machine->id)->count());
     }
 
+    /**
+     * T7 QA: the demo data and older records call an articulated dump truck "articulated_hauler"; it must get the ADT plan.
+     */
+    public function test_an_articulated_hauler_gets_the_articulated_dump_truck_plan(): void
+    {
+        $this->assertSame(EquipmentType::ADT, EquipmentType::normalise('articulated_hauler'));
+        $this->assertSame(EquipmentType::ADT, EquipmentType::normalise('Articulated Hauler'));
+
+        [$team, $manager] = $this->teamWithRole('fleet_manager');
+        $machine = Machine::factory()->create(['team_id' => $team->id, 'machine_type' => 'articulated_hauler', 'hours_meter' => 0]);
+
+        Livewire::actingAs($manager)->test(MachineDetail::class, ['machine' => $machine])
+            ->assertSee('Add the Articulated Dump Truck plan')
+            ->assertDontSee('There is no starting plan for this kind of machine');
+    }
+
+    /**
+     * T7 QA (F8): the panel must not promise an edit that no Mines page offers.
+     */
+    public function test_the_plan_panel_does_not_promise_an_edit_the_page_cannot_make(): void
+    {
+        [$team, $manager] = $this->teamWithRole('fleet_manager');
+        $machine = Machine::factory()->create(['team_id' => $team->id, 'machine_type' => 'excavator', 'hours_meter' => 0]);
+
+        Livewire::actingAs($manager)->test(MachineDetail::class, ['machine' => $machine])
+            ->assertDontSee('can be changed after it is added')
+            ->assertSee('check them against the service manual before you add the plan');
+    }
+
     public function test_someone_who_cannot_update_machines_cannot_add_a_plan(): void
     {
         [$team, $viewer] = $this->teamWithRole('viewer');
