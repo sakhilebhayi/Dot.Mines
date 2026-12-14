@@ -13,6 +13,7 @@ use App\Services\TeamRoleProvisioner;
 use App\Support\EquipmentType;
 use App\Support\MaintenancePresets;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -131,6 +132,34 @@ class MaintenancePresetsTest extends TestCase
             ->assertForbidden();
 
         $this->assertSame(0, MaintenanceSchedule::count());
+    }
+
+    /**
+     * T7 QA (section 2): the plan stays inside its own team. A fleet manager cannot open another team's machine, and
+     * someone in two teams cannot add a plan to a machine of the team they have switched away from.
+     */
+    public function test_a_plan_cannot_be_added_to_another_teams_machine(): void
+    {
+        [$teamA, $managerA] = $this->teamWithRole('fleet_manager');
+        [$teamB] = $this->teamWithRole('fleet_manager');
+        $theirs = Machine::factory()->create(['team_id' => $teamB->id, 'machine_type' => 'loader', 'hours_meter' => 50]);
+
+        // Refused twice over: by the page's own team check and by its production-loss panel's.
+        Livewire::withoutLazyLoading()->actingAs($managerA)->test(MachineDetail::class, ['machine' => $theirs])->assertForbidden()->assertDontSee('Service plan');
+        $this->assertTrue(Gate::forUser($managerA)->denies('update', $theirs));
+
+        // In both teams, page opened while in team B, then switched to team A in another tab: the add is refused.
+        $teamB->users()->attach($managerA->id);
+        TeamRoleProvisioner::assignRole($managerA, $teamB, 'fleet_manager');
+        $managerA->forceFill(['current_team_id' => $teamB->id])->save();
+
+        $page = Livewire::withoutLazyLoading()->actingAs($managerA->fresh())->test(MachineDetail::class, ['machine' => $theirs])->assertSee('Add the Loader plan');
+        $managerA->forceFill(['current_team_id' => $teamA->id])->save();
+        $this->actingAs($managerA->fresh());
+        $page->call('addMaintenancePreset')->assertForbidden();
+
+        $this->assertSame(0, MaintenanceSchedule::withoutGlobalScopes()->count());
+        $this->assertSame(0, MaintenanceSchedule::withoutGlobalScopes()->where('team_id', $teamA->id)->count());
     }
 
     /**
