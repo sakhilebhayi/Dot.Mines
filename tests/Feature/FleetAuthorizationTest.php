@@ -78,7 +78,7 @@ class FleetAuthorizationTest extends TestCase
 
         $machine = Machine::where('name', 'Test Excavator')->first();
 
-        Livewire::actingAs($manager)
+        Livewire::withoutLazyLoading()->actingAs($manager)
             ->test(Fleet::class)
             ->call('deleteMachine', $machine->id);
 
