@@ -263,13 +263,13 @@ class FleetListTest extends TestCase
         foreach ($cases as $stored => $shown) {
             $machine = Machine::factory()->create(['team_id' => $team->id, 'machine_type' => $stored, 'model' => 'X1']);
 
-            Livewire::actingAs($user->fresh())->test(Fleet::class)
+            Livewire::withoutLazyLoading()->actingAs($user->fresh())->test(Fleet::class)
                 ->call('editMachine', $machine->id)
                 ->assertSet('machineType', $shown);
         }
 
         $hauler = Machine::factory()->create(['team_id' => $team->id, 'machine_type' => 'articulated_hauler', 'model' => 'A45G', 'status' => 'active']);
-        Livewire::actingAs($user->fresh())->test(Fleet::class)
+        Livewire::withoutLazyLoading()->actingAs($user->fresh())->test(Fleet::class)
             ->call('editMachine', $hauler->id)->call('saveMachine')->assertHasNoErrors();
         $this->assertSame('adt', $hauler->fresh()->machine_type, 'saving keeps it an ADT, under the form\'s spelling');
     }

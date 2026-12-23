@@ -47,7 +47,7 @@ class FuelWorkflowTest extends TestCase
         FuelTank::factory()->create(['team_id' => $team->id, 'status' => 'active']);
 
         // Tank exists but no allocation this month: start at step 2.
-        Livewire::actingAs($user)
+        Livewire::withoutLazyLoading()->actingAs($user)
             ->test(FuelManagement::class)
             ->call('openManageModal')
             ->assertSet('manageStep', 2);
@@ -67,7 +67,7 @@ class FuelWorkflowTest extends TestCase
         FuelTank::factory()->create(['team_id' => $team->id, 'status' => 'active']);
 
         // Tank but no allocation: dispensing falls back to step 2.
-        Livewire::actingAs($user)
+        Livewire::withoutLazyLoading()->actingAs($user)
             ->test(FuelManagement::class)
             ->call('openManageModal')
             ->call('goToStep', 3)

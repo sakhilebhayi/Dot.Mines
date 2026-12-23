@@ -267,6 +267,6 @@ class MinesSearchTest extends TestCase
         $this->assertSame(0, $records->total());
 
         Livewire::test(Alerts::class)->set('search', 'confidential')->assertDontSee('their hot brakes');
-        Livewire::test(Fleet::class)->set('search', 'confidential')->assertDontSee('confidential dozer');
+        Livewire::withoutLazyLoading()->test(Fleet::class)->set('search', 'confidential')->assertDontSee('confidential dozer');
     }
 }
