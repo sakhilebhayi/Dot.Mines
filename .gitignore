@@ -23,3 +23,6 @@ Homestead.yaml
 Thumbs.db
 mines-full-backup-20260212-131554.tar.gz
 .env
+
+# Placed by the deploy from tools/web/build-assets.htaccess
+/public/build/assets/.htaccess

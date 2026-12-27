@@ -171,6 +171,11 @@ jobs:
           $PHP artisan view:cache
           $PHP artisan event:cache
 
+          # Browsers keep the content-named build files for a year. A failure here must never stop a release.
+          cp tools/web/build-assets.htaccess public/build/assets/.htaccess \
+            && echo "== build files: browsers may keep them for a year" \
+            || echo "::warning::could not place the browser storage rule (deploy continues)"
+
           # Webroot symlinks: the cPanel docroot is the site directory, not
           # mines/public, so each public asset entry must be linked in.
           # Idempotent (-sfn); sw.js must live at the webroot ROOT for the
