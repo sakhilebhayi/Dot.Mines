@@ -5,6 +5,12 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Dot.Mines · Fleet operations software for mining</title>
         <meta name="description" content="Track every truck, drill, and loader in real time. Catch maintenance before it becomes downtime. One live view of the fleet, built for mining operations.">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="Dot.Mines">
+        <meta property="og:title" content="Dot.Mines: fleet operations software for mining">
+        <meta property="og:description" content="Track every truck, drill, and loader in real time. Catch maintenance before it becomes downtime. One live view of the fleet, built for mining operations.">
+        <meta property="og:url" content="{{ url('/') }}">
+        @include('partials.share-image')
 
         <!-- Favicon -->
         <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
